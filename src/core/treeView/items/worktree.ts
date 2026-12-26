@@ -7,6 +7,7 @@ import { getUpstream } from '@/core/git/getUpstream';
 import { IWorktreeDetail, IWorktreeLess } from '@/types';
 import type { WorkspaceMainGitFolderItem } from './folder';
 import type { GitFolderItem } from './gitFolder';
+import type { WorktreeGroupItem } from './worktreeGroup';
 import { TreeViewManager } from '@/core/treeView/treeViewManager';
 import { parseUpstream } from '@/core/util/ref';
 import { formatTime, formatTimeDetail } from '@/core/util/parse';
@@ -25,6 +26,7 @@ export class WorktreeItem extends vscode.TreeItem implements IWorktreeLess {
     remote?: string;
     remoteRef?: string;
     isBranch?: boolean;
+    mainFolder: string = '';
     private ahead?: number;
     private behind?: number;
     private isCurrent: boolean = false;
@@ -33,7 +35,9 @@ export class WorktreeItem extends vscode.TreeItem implements IWorktreeLess {
     constructor(
         private viewItem: IWorktreeDetail,
         collapsible: vscode.TreeItemCollapsibleState,
-        public parent?: GitFolderItem | WorkspaceMainGitFolderItem,
+        public parent?: GitFolderItem | WorkspaceMainGitFolderItem | WorktreeGroupItem,
+        // Worktrees of nested repositories under the current workspace folder are marked with the check icon
+        private inWorkspace: boolean = false,
     ) {
         super(WorktreeItem.generateLabel(viewItem), collapsible);
         this.isCurrent = judgeIncludeFolder(viewItem.path);
@@ -79,6 +83,8 @@ export class WorktreeItem extends vscode.TreeItem implements IWorktreeLess {
         return {
             FULL_PATH: worktreePath,
             BASE_NAME: path.posix.basename(worktreePath),
+            BASE_ROOT_NAME: path.basename(path.dirname(item.mainFolder)),
+            BASE_ROOT: path.dirname(item.mainFolder),
             RELATIVE_PATH: relativePath,
             LAST_COMMIT: item.lastCommitDate ? formatTime(item.lastCommitDate) : '',
             REF_NAME: item.name,
@@ -94,6 +100,7 @@ export class WorktreeItem extends vscode.TreeItem implements IWorktreeLess {
         this.fsPath = uri.fsPath;
         this.name = item.name;
         this.isBranch = item.isBranch;
+        this.mainFolder = item.mainFolder;
     }
 
     private setDescription() {
@@ -117,8 +124,7 @@ export class WorktreeItem extends vscode.TreeItem implements IWorktreeLess {
 
     private setIcon() {
         const item = this.viewItem;
-        const isCurrent = this.isCurrent;
-        const themeColor = isCurrent ? new vscode.ThemeColor('terminal.ansiBlue') : void 0;
+        const themeColor = this.isCurrent || this.inWorkspace ? new vscode.ThemeColor('terminal.ansiBlue') : void 0;
         switch (true) {
             case this.updatingAheadBehind:
                 this.iconPath = new vscode.ThemeIcon('loading~spin', themeColor);
@@ -128,6 +134,9 @@ export class WorktreeItem extends vscode.TreeItem implements IWorktreeLess {
                 break;
             case item.locked:
                 this.iconPath = new vscode.ThemeIcon('lock', themeColor);
+                break;
+            case this.inWorkspace:
+                this.iconPath = new vscode.ThemeIcon('check', themeColor);
                 break;
             default:
                 this.iconPath = getFolderIcon(item.path, themeColor);
@@ -190,7 +199,7 @@ export class WorktreeItem extends vscode.TreeItem implements IWorktreeLess {
         this.tooltip = tooltip;
     }
 
-    // 手动获取ahead/behind
+    // Manually obtain ahead/behind
     private async initUpstreamInfo() {
         const needFetch = Config.get('treeView.showFetchInTreeItem', true);
         if (!needFetch) return;

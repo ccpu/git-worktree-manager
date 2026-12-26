@@ -32,9 +32,18 @@ function comparePath(path1: string = '', path2: string = '') {
     return toSimplePath(path1) === toSimplePath(path2);
 }
 
-// find prefix path in list
+// Find the most specific root containing fsPath, respecting path boundaries.
 const findPrefixPath = (fsPath: string, strList: string[]) => {
-    return strList.find((str) => fsPath.startsWith(str));
+    const target = path.resolve(fsPath);
+    return strList
+        .filter((candidate) => {
+            const relative = path.relative(path.resolve(candidate), target);
+            return (
+                relative === '' ||
+                (relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative))
+            );
+        })
+        .sort((a, b) => path.resolve(b).length - path.resolve(a).length)[0];
 };
 
 // check if child is a subpath of parent
@@ -46,4 +55,25 @@ const isSubPath = (parent: string, child: string) => {
     return !relative.startsWith(`..${path.sep}`) && relative !== '..';
 };
 
-export { toSimplePath, comparePath, findPrefixPath, isSubPath };
+function resolveSafeRelativePath(root: string, relativePath: string): string {
+    const segments = relativePath.split(/[\\/]/);
+    if (
+        !relativePath ||
+        path.isAbsolute(relativePath) ||
+        path.win32.isAbsolute(relativePath) ||
+        path.win32.parse(relativePath).root ||
+        segments.some((segment) => segment === '.' || segment === '..' || /[:*?"<>|]/.test(segment))
+    ) {
+        throw new Error(`Path must be a safe relative path: ${relativePath}`);
+    }
+    const resolvedRoot = path.resolve(root);
+    const normalizedRelativePath = segments.join(path.sep);
+    const resolved = path.resolve(resolvedRoot, normalizedRelativePath);
+    const relative = path.relative(resolvedRoot, resolved);
+    if (!relative || relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
+        throw new Error(`Path escapes the root directory: ${relativePath}`);
+    }
+    return resolved;
+}
+
+export { toSimplePath, comparePath, findPrefixPath, isSubPath, resolveSafeRelativePath };

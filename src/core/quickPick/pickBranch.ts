@@ -18,6 +18,7 @@ import { withResolvers } from '@/core/util/promise';
 import { createBranchFrom } from '@/core/git/createBranch';
 import { inputNewBranch } from '@/core/ui/inputNewBranch';
 import { comparePath } from '@/core/util/folder';
+import { validateBranchName } from '@/core/util/branch';
 import logger from '@/core/log/logger';
 
 type ResolveValue = IPickBranchResolveValue;
@@ -42,19 +43,39 @@ interface HandleTriggerItemButtonArgs {
     event: vscode.QuickPickItemButtonEvent<BranchForWorktree>;
 }
 
+async function resolveCreatedBranch(
+    cwd: string,
+    branchName: string,
+    createBranchOnPick: boolean,
+    base?: string,
+): Promise<ResolveValue> {
+    if (!createBranchOnPick) return { branch: branchName, startPoint: base };
+
+    await createBranchFrom(cwd, branchName, base);
+    return { branch: branchName, hash: await getLastCommitHash(cwd, true) };
+}
+
 // Create a new branch
 async function createBranchStrategy({
     cwd,
     mainFolder,
+    title,
     showSelectRef,
+    createBranchOnPick,
     quickPick,
     resolve,
     refreshItems,
+    step,
+    totalSteps,
 }: {
     cwd: string;
     mainFolder: string;
+    title: string;
     showSelectRef: boolean;
+    createBranchOnPick: boolean;
     quickPick: vscode.QuickPick<BranchForWorktree>;
+    step?: number;
+    totalSteps?: number;
     resolve: (value: ResolveValue) => void;
     refreshItems: () => void;
 }) {
@@ -67,6 +88,8 @@ async function createBranchStrategy({
             mainFolder: mainFolder,
             cwd: cwd,
             showCreate: false,
+            step,
+            totalSteps,
         });
     }
     if (branchItem === false) {
@@ -79,7 +102,7 @@ async function createBranchStrategy({
         quickPick.show();
         return;
     }
-    const branchName = await inputNewBranch(cwd);
+    const branchName = await inputNewBranch(cwd, undefined, { title, step, totalSteps });
     if (branchName === false) {
         quickPick.dispose();
         resolve(false);
@@ -90,15 +113,31 @@ async function createBranchStrategy({
         quickPick.show();
         return;
     }
-    await createBranchFrom(cwd, branchName, branchItem.branch || branchItem.hash);
-    const hash = await getLastCommitHash(cwd, true);
-    resolve({ branch: branchName, hash });
+    resolve(await resolveCreatedBranch(cwd, branchName, createBranchOnPick, branchItem.branch || branchItem.hash));
     quickPick.hide();
     quickPick.dispose();
 }
 
-function isSelectCreateBranch(item: vscode.QuickPickItem) {
-    return [createNewBranchItem, createNewBranchFromItem].includes(item);
+function isSelectCreateBranch(item: vscode.QuickPickItem | undefined): item is BranchForWorktree {
+    return !!item && [createNewBranchItem, createNewBranchFromItem].includes(item);
+}
+
+function updateCreateBranchInputItem(
+    quickPick: vscode.QuickPick<BranchForWorktree>,
+    showCreate: boolean,
+    value: string,
+) {
+    const branchName = value.trim();
+    const items = quickPick.items.filter((item) => item !== createBranchInputItem);
+    const existingBranch = items.some((item) => item.branch === branchName);
+
+    if (!showCreate || !branchName || existingBranch) {
+        quickPick.items = items;
+        return;
+    }
+
+    createBranchInputItem.label = `$(plus) ${vscode.l10n.t('Create branch {0}', branchName)}`;
+    quickPick.items = [createBranchInputItem, ...items];
 }
 
 async function handleAccept({
@@ -107,18 +146,57 @@ async function handleAccept({
     quickPick,
     cwd,
     mainFolder,
+    title,
     refreshItems,
-}: HandlerArgs & { cwd: string; mainFolder: string; refreshItems: () => void }) {
+    createBranchOnPick,
+    showCreate,
+    step,
+    totalSteps,
+}: HandlerArgs & {
+    cwd: string;
+    mainFolder: string;
+    title: string;
+    refreshItems: () => void;
+    createBranchOnPick: boolean;
+    showCreate: boolean;
+    step?: number;
+    totalSteps?: number;
+}) {
     try {
         const selected = quickPick.selectedItems[0];
+        if ((!selected || selected === createBranchInputItem) && quickPick.value.trim() && showCreate) {
+            const branchName = quickPick.value.trim();
+            const existingBranch = quickPick.items.find((item) => item.branch === branchName);
+            if (existingBranch) {
+                resolve(existingBranch);
+                quickPick.hide();
+                quickPick.dispose();
+                return;
+            }
+
+            const { sanitizedName, validationMessage } = validateBranchName(branchName);
+            if (!sanitizedName || validationMessage?.severity === vscode.InputBoxValidationSeverity.Error) {
+                if (validationMessage) void vscode.window.showWarningMessage(validationMessage.message);
+                return;
+            }
+
+            resolve(await resolveCreatedBranch(cwd, sanitizedName, createBranchOnPick));
+            quickPick.hide();
+            quickPick.dispose();
+            return;
+        }
         if (isSelectCreateBranch(selected)) {
             await createBranchStrategy({
                 cwd,
                 mainFolder,
+                title,
                 showSelectRef: selected === createNewBranchFromItem,
+                createBranchOnPick,
                 quickPick,
                 resolve,
                 refreshItems,
+                step,
+                totalSteps,
             });
             return;
         }
@@ -126,16 +204,14 @@ async function handleAccept({
         quickPick.hide();
         quickPick.dispose();
     } catch (error) {
-        vscode.window.showErrorMessage(`${error}`);
+        Alert.showErrorMessage(`${error}`);
+        quickPick.hide();
+        quickPick.dispose();
         reject(error);
     }
 }
 
 function handleHide({ resolve, quickPick }: HandlerArgs) {
-    const selected = quickPick.selectedItems[0];
-    if (isSelectCreateBranch(selected)) {
-        return;
-    }
     resolve(false);
     quickPick.dispose();
 }
@@ -338,6 +414,7 @@ const mapRemoteBranchItems = (remoteBranchList: RefList) => {
                 iconPath: new vscode.ThemeIcon('cloud'),
                 description: buildRemoteBranchDesc(item['objectname:short'], item['authordate']),
                 branch: item['refname:short'],
+                remote: true,
                 detail: buildCommitDesc(item),
             };
         }),
@@ -366,16 +443,26 @@ const mapTagItems = (tagList: RefList) => {
     return tagItems;
 };
 
+const createBranchInputItem: BranchForWorktree = {
+    label: '',
+    alwaysShow: true,
+};
 const createNewBranchItem: vscode.QuickPickItem = {
     label: `$(plus) ${vscode.l10n.t('Create new branch...')}`,
+    alwaysShow: true,
 };
 const createNewBranchFromItem: vscode.QuickPickItem = {
     label: `$(plus) ${vscode.l10n.t('Create new branch from...')}`,
+    alwaysShow: true,
 };
 
-const getPreItems = (showCreate: boolean): vscode.QuickPickItem[] => {
+const getPreItems = (showCreate: boolean, allowCreateFrom: boolean): vscode.QuickPickItem[] => {
     if (!showCreate) return [];
-    return [createNewBranchItem, createNewBranchFromItem, { label: '', kind: vscode.QuickPickItemKind.Separator }];
+    return [
+        createNewBranchItem,
+        ...(allowCreateFrom ? [createNewBranchFromItem] : []),
+        { label: '', kind: vscode.QuickPickItemKind.Separator },
+    ];
 };
 
 const mapRefItems = ({
@@ -383,6 +470,8 @@ const mapRefItems = ({
     remoteBranchList,
     tagList,
     showCreate,
+    allowCreateFrom,
+    branchNames,
     mainFolder,
     checkoutTypes,
     sortBy,
@@ -391,6 +480,8 @@ const mapRefItems = ({
     remoteBranchList: RefList;
     tagList: RefList;
     showCreate: boolean;
+    allowCreateFrom: boolean;
+    branchNames?: string[];
     mainFolder: string;
     checkoutTypes: CheckoutType[];
     sortBy: BranchSortBy;
@@ -405,7 +496,7 @@ const mapRefItems = ({
     });
 
     const items = [
-        ...getPreItems(showCreate),
+        ...getPreItems(showCreate, allowCreateFrom),
         ...mapWorktreeBranchItems(sortRefList(worktreeItems, sortBy), mainFolder, defaultBranch),
     ];
     const checkoutTypeItemsGetters = {
@@ -421,7 +512,12 @@ const mapRefItems = ({
         }
     });
 
-    return items;
+    if (!branchNames) return items;
+    const branches = new Set(branchNames);
+    return items.filter((item) => {
+        const branch = (item as BranchForWorktree).branch;
+        return (branch && branches.has(branch)) || item === createNewBranchItem || item === createNewBranchFromItem;
+    });
 };
 
 const getRefListCache = async (mainFolder: string, cwd: string) => {
@@ -460,19 +556,33 @@ const updateQuickItems = async ({
     mainFolder,
     cwd,
     showCreate,
+    allowCreateFrom,
+    branchNames,
     quickPick,
     sortBy,
 }: {
     mainFolder: string;
     cwd: string;
     showCreate: boolean;
+    allowCreateFrom: boolean;
+    branchNames?: string[];
     quickPick: vscode.QuickPick<BranchForWorktree>;
     sortBy: BranchSortBy;
 }) => {
     // Read cache
     const refList = await getRefListCache(mainFolder, cwd);
     const checkoutTypes = getCheckoutTypes();
-    if (refList) quickPick.items = mapRefItems({ ...refList, showCreate, mainFolder, checkoutTypes, sortBy });
+    if (refList) {
+        quickPick.items = mapRefItems({
+            ...refList,
+            showCreate,
+            allowCreateFrom,
+            branchNames,
+            mainFolder,
+            checkoutTypes,
+            sortBy,
+        });
+    }
 };
 
 export const pickBranch: IPickBranch = async ({
@@ -483,61 +593,125 @@ export const pickBranch: IPickBranch = async ({
     step,
     totalSteps,
     showCreate,
+    createBranchOnPick = true,
+    allowCreateFrom = true,
+    branchNames,
 }) => {
     const { resolve, reject, promise } = withResolvers<ResolveValue>();
+    let quickPick: vscode.QuickPick<BranchForWorktree> | undefined;
+    let cancelledWhileLoading = false;
+
     try {
-        const isValidGit = await checkGitValid(cwd);
-        if (!isValidGit) {
-            Alert.showErrorMessage(vscode.l10n.t('The folder is not a valid Git repository'));
-            return;
-        }
-        const quickPick = vscode.window.createQuickPick();
+        quickPick = vscode.window.createQuickPick<BranchForWorktree>();
+        const activeQuickPick = quickPick;
+        let creatingBranch = false;
         const sortState = { sortBy: 'name' as BranchSortBy };
-        const refreshItems = () =>
-            updateQuickItems({ mainFolder, cwd, showCreate, quickPick, sortBy: sortState.sortBy });
-        const updateButtons = () => {
-            quickPick.buttons = [backButton, getSortButton(sortState.sortBy)];
+        const refreshItems = async () => {
+            await updateQuickItems({
+                mainFolder,
+                cwd,
+                showCreate,
+                allowCreateFrom,
+                branchNames,
+                quickPick: activeQuickPick,
+                sortBy: sortState.sortBy,
+            });
+            updateCreateBranchInputItem(activeQuickPick, showCreate, activeQuickPick.value);
         };
-        quickPick.title = title;
-        quickPick.placeholder = placeholder;
-        quickPick.canSelectMany = false;
+        const updateButtons = () => {
+            activeQuickPick.buttons = [backButton, getSortButton(sortState.sortBy)];
+        };
+        activeQuickPick.title = title;
+        activeQuickPick.placeholder = placeholder;
+        activeQuickPick.canSelectMany = false;
+        activeQuickPick.sortByLabel = false;
         updateButtons();
-        quickPick.step = step;
-        quickPick.totalSteps = totalSteps;
-        quickPick.onDidAccept(() => handleAccept({ resolve, reject, quickPick, cwd, mainFolder, refreshItems }));
-        quickPick.onDidHide(() => handleHide({ resolve, reject, quickPick }));
-        quickPick.onDidTriggerButton((event) =>
+        activeQuickPick.step = step;
+        activeQuickPick.totalSteps = totalSteps;
+        activeQuickPick.onDidChangeValue((value) => {
+            updateCreateBranchInputItem(activeQuickPick, showCreate, value);
+        });
+        activeQuickPick.onDidAccept(() => {
+            if (activeQuickPick.busy) return;
+            const selected = activeQuickPick.selectedItems[0];
+            creatingBranch = isSelectCreateBranch(selected) || selected === createBranchInputItem;
+            return handleAccept({
+                resolve,
+                reject,
+                quickPick: activeQuickPick,
+                cwd,
+                mainFolder,
+                title,
+                refreshItems,
+                createBranchOnPick,
+                showCreate,
+                step,
+                totalSteps,
+            }).finally(() => {
+                creatingBranch = false;
+            });
+        });
+        activeQuickPick.onDidHide(() => {
+            if (activeQuickPick.busy) cancelledWhileLoading = true;
+            if (creatingBranch) return;
+            handleHide({ resolve, reject, quickPick: activeQuickPick });
+        });
+        activeQuickPick.onDidTriggerButton((event) =>
             handleTriggerButton({
                 resolve,
                 reject,
                 event,
-                quickPick,
+                quickPick: activeQuickPick,
                 onSortChange: (sortBy) => {
                     sortState.sortBy = sortBy;
                     updateButtons();
-                    refreshItems();
+                    void refreshItems();
                 },
             }),
         );
-        quickPick.onDidTriggerItemButton((event) => handleTriggerItemButton({ event }));
-        quickPick.show();
-        quickPick.busy = true;
-        refreshItems();
+        activeQuickPick.onDidTriggerItemButton((event) => handleTriggerItemButton({ event }));
+
+        // Show the picker before checking Git state or loading branch and tag data.
+        activeQuickPick.busy = true;
+        activeQuickPick.show();
+
+        const isValidGit = await checkGitValid(cwd);
+        if (cancelledWhileLoading) return promise;
+        if (!isValidGit) {
+            Alert.showErrorMessage(vscode.l10n.t('The folder is not a valid Git repository'));
+            resolve();
+            activeQuickPick.busy = false;
+            activeQuickPick.hide();
+            return promise;
+        }
+
+        await refreshItems();
+        if (cancelledWhileLoading) return promise;
+
         const { branchList, remoteBranchList, tagList } = await getRefList(cwd);
+        if (cancelledWhileLoading) return promise;
         if (!branchList) {
-            quickPick.hide();
-            return;
+            resolve();
+            activeQuickPick.busy = false;
+            activeQuickPick.hide();
+            return promise;
         }
         updateRefListCache(mainFolder, {
             branchList,
             remoteBranchList,
             tagList,
         });
-        refreshItems();
-        quickPick.busy = false;
-        return await promise;
+        await refreshItems();
+        if (!cancelledWhileLoading) activeQuickPick.busy = false;
     } catch (error) {
-        logger.error(error);
-        reject(error);
+        if (!cancelledWhileLoading) {
+            logger.error(error);
+            reject(error);
+            if (quickPick) {
+                quickPick.busy = false;
+                quickPick.hide();
+            }
+        }
     }
+    return promise;
 };

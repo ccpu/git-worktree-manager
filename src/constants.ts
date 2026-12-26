@@ -4,6 +4,8 @@ export enum Commands {
     refreshWorktree = 'git-worktree-manager.refreshWorktree',
     switchWorktree = 'git-worktree-manager.switchWorktree',
     addWorktree = 'git-worktree-manager.addWorktree',
+    multiRepositoryWorktrees = 'git-worktree-manager.multiRepositoryWorktrees',
+    createMultiRepositoryWorktree = 'git-worktree-manager.createMultiRepositoryWorktree',
     addGitFolder = 'git-worktree-manager.addGitFolder',
     addToFavorite = 'git-worktree-manager.addToFavorite',
     addRootsToRepo = 'git-worktree-manager.addRootsToRepo',
@@ -11,6 +13,9 @@ export enum Commands {
     removeMultiFavorite = 'git-worktree-manager.removeMultiFavorite',
     removeGitFolder = 'git-worktree-manager.removeGitFolder',
     removeMultiGitFolder = 'git-worktree-manager.removeMultiGitFolder',
+    selectNestedRepos = 'git-worktree-manager.selectNestedRepos',
+    removeNestedRepo = 'git-worktree-manager.removeNestedRepo',
+    removeMultiNestedRepos = 'git-worktree-manager.removeMultiNestedRepos',
     renameGitFolder = 'git-worktree-manager.renameGitFolder',
     repairWorktree = 'git-worktree-manager.repairWorktree',
     removeWorktree = 'git-worktree-manager.removeWorktree',
@@ -59,6 +64,15 @@ export enum Commands {
     openRepositoryContext = 'git-worktree-manager.openRepository.context',
     openChanges = 'git-worktree-manager.openChanges',
     bundleRepo = 'git-worktree-manager.bundleRepo',
+    createWorktreeGroup = 'git-worktree-manager.createWorktreeGroup',
+    assignWorktreeGroup = 'git-worktree-manager.assignWorktreeGroup',
+    renameWorktreeGroup = 'git-worktree-manager.renameWorktreeGroup',
+    deleteWorktreeGroup = 'git-worktree-manager.deleteWorktreeGroup',
+    sortWorktreesByDefault = 'git-worktree-manager.sortWorktreesByDefault',
+    sortWorktreesByNameAsc = 'git-worktree-manager.sortWorktreesByNameAsc',
+    sortWorktreesByNameDesc = 'git-worktree-manager.sortWorktreesByNameDesc',
+    sortWorktreesByCreatedDesc = 'git-worktree-manager.sortWorktreesByCreatedDesc',
+    sortWorktreesByCreatedAsc = 'git-worktree-manager.sortWorktreesByCreatedAsc',
 
     renameBranch = 'git-worktree-manager.internal.renameBranch',
     refreshWorktreeCache = 'git-worktree-manager.internal.refreshWorktreeCache',
@@ -82,10 +96,8 @@ export enum TreeItemKind {
     folder = 'folder',
     setting = 'setting',
     file = 'file',
-}
-
-export enum QuickPickKind {
-    pickWorktree = 'pickWorktree',
+    worktreeGroup = 'worktreeGroup',
+    nestedRepoGroup = 'nestedRepoGroup',
 }
 
 export type AlertLevel = 'warn' | 'info' | 'error';

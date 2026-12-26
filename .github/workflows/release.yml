@@ -1,15 +1,17 @@
 name: Release
 
+# This fork disables releases: it is only installed locally with `pnpm run install:local`.
+# Upstream runs this on version tags; here the tag trigger is removed and the job is
+# switched off, so a pushed tag can never build or publish anything.
 on:
-  push:
-    tags:
-      - 'v*.*.*'
+  workflow_dispatch:
 
 jobs:
   release:
+    if: false # Fork-specific: never run, even when started by hand.
     runs-on: ubuntu-latest
     permissions:
-        contents: write
+      contents: write
 
     steps:
       - name: Checkout repository
@@ -18,7 +20,7 @@ jobs:
           fetch-depth: 0
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@v6.1.0
         with:
           run_install: false
           cache: true

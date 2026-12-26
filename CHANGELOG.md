@@ -1,3 +1,89 @@
+## v3.34.1
+
+[compare changes](https://github.com/jackiotyu/git-worktree-manager/compare/v3.34.0...v3.34.1)
+
+### 🚀 Enhancements
+
+- Support BASE_ROOT in worktree label templates ([#83](https://github.com/jackiotyu/git-worktree-manager/pull/83))
+
+## v3.34.0
+
+[compare changes](https://github.com/jackiotyu/git-worktree-manager/compare/v3.33.3...v3.34.0)
+
+### 🚀 Enhancements
+
+- Show create branch option while typing ([#81](https://github.com/jackiotyu/git-worktree-manager/pull/81))
+
+### 📖 Documentation
+
+- Update repository guidelines and add commit & pull request guidelines ([fbd20a7](https://github.com/jackiotyu/git-worktree-manager/commit/fbd20a7))
+
+### 🏡 Chore
+
+- Replace ESLint and Prettier with Oxlint and Oxfmt ([#80](https://github.com/jackiotyu/git-worktree-manager/pull/80))
+- Update VSCode settings and recommendations for Oxlint and Oxfmt ([edbb61a](https://github.com/jackiotyu/git-worktree-manager/commit/edbb61a))
+- Update pnpm action version to v6.1.0 in release workflow ([f6c7844](https://github.com/jackiotyu/git-worktree-manager/commit/f6c7844))
+
+## v3.33.3
+
+[compare changes](https://github.com/jackiotyu/git-worktree-manager/compare/v3.33.2...v3.33.3)
+
+### 🚀 Enhancements
+
+- Enhance multi-repository worktree management ([#79](https://github.com/jackiotyu/git-worktree-manager/pull/79))
+
+## v3.33.2
+
+[compare changes](https://github.com/jackiotyu/git-worktree-manager/compare/v3.33.1...v3.33.2)
+
+### 🚀 Enhancements
+
+- Support project-level gwm.json configuration ([#77](https://github.com/jackiotyu/git-worktree-manager/pull/77))
+
+## v3.33.1
+
+[compare changes](https://github.com/jackiotyu/git-worktree-manager/compare/v3.33.0...v3.33.1)
+
+### 🚀 Enhancements
+
+- Make remote optional in gwm.json ([227fdfb](https://github.com/jackiotyu/git-worktree-manager/commit/227fdfb))
+
+## v3.33.0
+
+[compare changes](https://github.com/jackiotyu/git-worktree-manager/compare/v3.32.0...v3.33.0)
+
+### 🚀 Enhancements
+
+- Multi repository worktrees ([#75](https://github.com/jackiotyu/git-worktree-manager/pull/75))
+
+### 🎨 Styles
+
+- Correct indentation in release workflow configuration ([f5016e5](https://github.com/jackiotyu/git-worktree-manager/commit/f5016e5))
+
+## v3.32.0
+
+[compare changes](https://github.com/jackiotyu/git-worktree-manager/compare/v3.31.0...v3.32.0)
+
+### 🚀 Enhancements
+
+- Add nested Git repository management features ([#63](https://github.com/jackiotyu/git-worktree-manager/pull/63), [#74](https://github.com/jackiotyu/git-worktree-manager/pull/74))
+
+## v3.31.0
+
+[compare changes](https://github.com/jackiotyu/git-worktree-manager/compare/v3.30.0...v3.31.0)
+
+### 🚀 Enhancements
+
+- Add worktree sorting dropdown ([#72](https://github.com/jackiotyu/git-worktree-manager/pull/72))
+
+## v3.30.0
+
+[compare changes](https://github.com/jackiotyu/git-worktree-manager/compare/v3.29.0...v3.30.0)
+
+### 🚀 Enhancements
+
+- Add persistent worktree groups ([#69](https://github.com/jackiotyu/git-worktree-manager/pull/69))
+
 ## v3.29.0
 
 [compare changes](https://github.com/jackiotyu/git-worktree-manager/compare/v3.28.0...v3.29.0)

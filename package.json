@@ -3,8 +3,8 @@
   "name": "git-worktree-manager",
   "displayName": "Git Worktree Manager",
   "description": "Effortless multi-workspace management and fast Git project cloning across directories.轻松管理多工作区，快速克隆 Git 项目并跨目录运行。",
-  "version": "3.29.0",
-  "packageManager": "pnpm@11.24.0",
+  "version": "3.34.1",
+  "packageManager": "pnpm@12.14.0",
   "engines": {
     "vscode": "^1.85.0"
   },
@@ -47,7 +47,57 @@
   "main": "./dist/extension.js",
   "l10n": "./l10n",
   "contributes": {
+    "jsonValidation": [
+      {
+        "fileMatch": [
+          "gwm.json",
+          "**/.vscode/gwm.json"
+        ],
+        "url": "./schemas/workspace.schema.json"
+      }
+    ],
     "commands": [
+      {
+        "command": "git-worktree-manager.multiRepositoryWorktrees",
+        "title": "%cmd.multiRepositoryWorktrees%",
+        "category": "Worktree"
+      },
+      {
+        "command": "git-worktree-manager.createMultiRepositoryWorktree",
+        "title": "%cmd.createMultiRepositoryWorktree%",
+        "icon": "$(new-folder)",
+        "category": "Worktree"
+      },
+      {
+        "command": "git-worktree-manager.sortWorktreesByDefault",
+        "title": "%cmd.sortWorktreesByDefault%",
+        "category": "Worktree",
+        "enablement": "config.git-worktree-manager.treeView.worktreeSortOrder != default"
+      },
+      {
+        "command": "git-worktree-manager.sortWorktreesByNameAsc",
+        "title": "%cmd.sortWorktreesByNameAsc%",
+        "category": "Worktree",
+        "enablement": "config.git-worktree-manager.treeView.worktreeSortOrder != nameAsc"
+      },
+      {
+        "command": "git-worktree-manager.sortWorktreesByNameDesc",
+        "title": "%cmd.sortWorktreesByNameDesc%",
+        "category": "Worktree",
+        "enablement": "config.git-worktree-manager.treeView.worktreeSortOrder != nameDesc"
+      },
+      {
+        "command": "git-worktree-manager.sortWorktreesByCreatedDesc",
+        "title": "%cmd.sortWorktreesByCreatedDesc%",
+        "category": "Worktree",
+        "enablement": "config.git-worktree-manager.treeView.worktreeSortOrder != createdDesc"
+      },
+      {
+        "command": "git-worktree-manager.sortWorktreesByCreatedAsc",
+        "title": "%cmd.sortWorktreesByCreatedAsc%",
+        "category": "Worktree",
+        "enablement": "config.git-worktree-manager.treeView.worktreeSortOrder != createdAsc"
+      },
       {
         "command": "git-worktree-manager.switchWorktree",
         "title": "%cmd.switchWorktree%",
@@ -88,6 +138,23 @@
         "command": "git-worktree-manager.addGitFolder",
         "title": "%cmd.addGitFolder%",
         "icon": "$(add)",
+        "category": "Worktree"
+      },
+      {
+        "command": "git-worktree-manager.selectNestedRepos",
+        "title": "%cmd.selectNestedRepos%",
+        "icon": "$(combine)",
+        "category": "Worktree"
+      },
+      {
+        "command": "git-worktree-manager.removeNestedRepo",
+        "title": "%cmd.removeNestedRepo%",
+        "icon": "$(close)"
+      },
+      {
+        "command": "git-worktree-manager.removeMultiNestedRepos",
+        "title": "%cmd.removeMultiNestedRepos%",
+        "icon": "$(trash)",
         "category": "Worktree"
       },
       {
@@ -320,6 +387,26 @@
         "command": "git-worktree-manager.bundleRepo",
         "title": "%cmd.backupRepo%",
         "icon": "$(archive)"
+      },
+      {
+        "command": "git-worktree-manager.createWorktreeGroup",
+        "title": "%cmd.createWorktreeGroup%",
+        "icon": "$(folder-library)",
+        "category": "Worktree"
+      },
+      {
+        "command": "git-worktree-manager.assignWorktreeGroup",
+        "title": "%cmd.assignWorktreeGroup%"
+      },
+      {
+        "command": "git-worktree-manager.renameWorktreeGroup",
+        "title": "%cmd.renameWorktreeGroup%",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "git-worktree-manager.deleteWorktreeGroup",
+        "title": "%cmd.deleteWorktreeGroup%",
+        "icon": "$(trash)"
       }
     ],
     "keybindings": [
@@ -383,7 +470,39 @@
       ]
     },
     "menus": {
+      "git-worktree-manager.worktreeSort": [
+        {
+          "command": "git-worktree-manager.sortWorktreesByDefault",
+          "group": "sort@0"
+        },
+        {
+          "command": "git-worktree-manager.sortWorktreesByNameAsc",
+          "group": "sort@1"
+        },
+        {
+          "command": "git-worktree-manager.sortWorktreesByNameDesc",
+          "group": "sort@2"
+        },
+        {
+          "command": "git-worktree-manager.sortWorktreesByCreatedDesc",
+          "group": "sort@3"
+        },
+        {
+          "command": "git-worktree-manager.sortWorktreesByCreatedAsc",
+          "group": "sort@4"
+        }
+      ],
       "view/title": [
+        {
+          "submenu": "git-worktree-manager.worktreeSort",
+          "when": "view =~ /git-worktree-manager-list/",
+          "group": "navigation@3.5"
+        },
+        {
+          "command": "git-worktree-manager.createWorktreeGroup",
+          "when": "view =~ /git-worktree-manager-list/",
+          "group": "navigation@4"
+        },
         {
           "command": "git-worktree-manager.refreshWorktree",
           "when": "view =~ /git-worktree-manager-list/",
@@ -413,6 +532,11 @@
           "command": "git-worktree-manager.openWorkspaceWorktree",
           "when": "view =~ /git-worktree-manager-list/",
           "group": "navigation@3"
+        },
+        {
+          "command": "git-worktree-manager.selectNestedRepos",
+          "when": "view =~ /git-worktree-manager-list/",
+          "group": "navigation@4"
         },
         {
           "command": "git-worktree-manager.pruneWorktree",
@@ -482,6 +606,26 @@
       ],
       "view/item/context": [
         {
+          "command": "git-worktree-manager.createWorktreeGroup",
+          "when": "view =~ /git-worktree-manager-list/ && viewItem =~ /git-worktree-manager.workspaceGitMainFolder/",
+          "group": "grouping@1"
+        },
+        {
+          "command": "git-worktree-manager.assignWorktreeGroup",
+          "when": "view =~ /git-worktree-manager-list/ && viewItem =~ /git-worktree-manager.worktreeItem/",
+          "group": "grouping@1"
+        },
+        {
+          "command": "git-worktree-manager.renameWorktreeGroup",
+          "when": "view =~ /git-worktree-manager-list/ && viewItem == git-worktree-manager.worktreeGroupItem",
+          "group": "grouping@1"
+        },
+        {
+          "command": "git-worktree-manager.deleteWorktreeGroup",
+          "when": "view =~ /git-worktree-manager-list/ && viewItem == git-worktree-manager.worktreeGroupItem",
+          "group": "grouping@2"
+        },
+        {
           "command": "git-worktree-manager.openTerminal",
           "when": "viewItem =~ /git-worktree-manager\\.(worktreeItem|gitFolderItem|folderItem)/",
           "group": "terminal@2"
@@ -505,6 +649,21 @@
           "command": "git-worktree-manager.renameGitFolder",
           "when": "viewItem =~ /git-worktree-manager\\.(gitFolderItem)/",
           "group": "file-action@1"
+        },
+        {
+          "command": "git-worktree-manager.removeNestedRepo",
+          "when": "viewItem =~ /git-worktree-manager\\.workspaceGitMainFolder\\.nested$/",
+          "group": "file-action@3"
+        },
+        {
+          "command": "git-worktree-manager.selectNestedRepos",
+          "when": "view =~ /git-worktree-manager-list/ && viewItem == git-worktree-manager.nestedRepoGroup",
+          "group": "inline@1"
+        },
+        {
+          "command": "git-worktree-manager.removeMultiNestedRepos",
+          "when": "view =~ /git-worktree-manager-list/ && viewItem == git-worktree-manager.nestedRepoGroup",
+          "group": "inline@2"
         },
         {
           "command": "git-worktree-manager.removeMergedWorktrees",
@@ -718,6 +877,18 @@
       ],
       "commandPalette": [
         {
+          "command": "git-worktree-manager.assignWorktreeGroup",
+          "when": "false"
+        },
+        {
+          "command": "git-worktree-manager.renameWorktreeGroup",
+          "when": "false"
+        },
+        {
+          "command": "git-worktree-manager.deleteWorktreeGroup",
+          "when": "false"
+        },
+        {
           "command": "git-worktree-manager.switchToSelectWorkspace",
           "when": "false"
         },
@@ -871,6 +1042,11 @@
     },
     "submenus": [
       {
+        "icon": "$(sort-precedence)",
+        "id": "git-worktree-manager.worktreeSort",
+        "label": "%submenus.worktreeSort%"
+      },
+      {
         "icon": "$(source-control)",
         "id": "worktree-action",
         "label": "%submenus.worktree-action%"
@@ -988,6 +1164,15 @@
             ],
             "markdownDescription": "%config.worktreeCopyIgnores.description%"
           },
+          "git-worktree-manager.nestedRepoScanIgnores": {
+            "order": 9,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [],
+            "markdownDescription": "%config.nestedRepoScanIgnores.description%"
+          },
           "git-worktree-manager.checkoutIgnoreOtherWorktree": {
             "order": 4,
             "scope": "application",
@@ -1101,6 +1286,27 @@
             "type": "string",
             "default": "",
             "markdownDescription": "%config.worktreeLabelTemplate.description%"
+          },
+          "git-worktree-manager.treeView.worktreeSortOrder": {
+            "order": 10,
+            "scope": "application",
+            "type": "string",
+            "enum": [
+              "default",
+              "nameAsc",
+              "nameDesc",
+              "createdDesc",
+              "createdAsc"
+            ],
+            "enumDescriptions": [
+              "%cmd.sortWorktreesByDefault%",
+              "%cmd.sortWorktreesByNameAsc%",
+              "%cmd.sortWorktreesByNameDesc%",
+              "%cmd.sortWorktreesByCreatedDesc%",
+              "%cmd.sortWorktreesByCreatedAsc%"
+            ],
+            "default": "default",
+            "markdownDescription": "%config.worktreeSortOrder.description%"
           }
         }
       },
@@ -1249,35 +1455,28 @@
     "compile": "rspack",
     "watch": "rspack --watch",
     "package": "rspack --mode production --devtool true",
-    "compile-tests": "tsc -p . --outDir out",
-    "watch-tests": "tsc -p . -w --outDir out",
-    "pretest": "pnpm run compile-tests && pnpm run compile && pnpm run lint",
-    "lint": "eslint src --fix",
-    "prettier": "prettier . --write",
+    "lint": "oxlint src --fix",
     "test:unit": "rstest",
     "test:unit:watch": "rstest --watch",
-    "check-types": "tsc --noEmit",
+    "check-types": "tsrs --noEmit",
+    "format": "oxfmt .",
+    "format:check": "oxfmt . --check",
     "install:local": "node ./scripts/install-local.js"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
-    "@rspack/cli": "^2.2.6",
-    "@rspack/core": "^2.2.6",
+    "@rspack/cli": "^2.2.9",
+    "@rspack/core": "^2.2.9",
     "@rstest/core": "^0.11.12",
     "@swc/helpers": "^0.5.23",
     "@types/lodash-es": "^4.17.12",
     "@types/node": "~20.19.43",
     "@types/vscode": "~1.85.0",
-    "@vscode/test-electron": "^2.5.2",
-    "@vscode/vsce": "^3.9.2",
+    "@vscode/vsce": "^4.0.0",
     "changelogithub": "^15.0.5",
-    "eslint": "^10.11.0",
-    "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-prettier": "^5.5.6",
-    "ovsx": "^1.2.0",
-    "prettier": "^3.9.8",
-    "typescript": "~6.0.3",
-    "typescript-eslint": "^8.70.0"
+    "ovsx": "^1.3.0",
+    "oxfmt": "^0.73.0",
+    "oxlint": "^1.88.0",
+    "tsrs": "0.16.0-ts7.1.0-dev.20260929"
   },
   "dependencies": {
     "dayjs": "^1.11.23",

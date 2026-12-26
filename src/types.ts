@@ -2,6 +2,8 @@ import { Uri as URI, TreeItem } from 'vscode';
 import { Commands, ViewId, refArgList, RecentItemType } from '@/constants';
 import * as vscode from 'vscode';
 
+export type WorktreeSortOrder = 'default' | 'nameAsc' | 'nameDesc' | 'createdDesc' | 'createdAsc';
+
 /* eslint-disable @typescript-eslint/naming-convention */
 export interface IWorktreeDetail {
     name: string;
@@ -48,13 +50,20 @@ export interface IWorktreeCacheItem {
     mainFolder: string;
 }
 
+export interface IWorktreeGroup {
+    id: string;
+    name: string;
+    repositoryPath: string;
+    worktreePaths: string[];
+}
+
 export interface IRecentFolder {
     readonly folderUri: URI;
     label?: string;
     readonly remoteAuthority?: string;
 }
 
-export interface IBaseWorkspaceIdentifier {
+interface IBaseWorkspaceIdentifier {
     /**
      * Every workspace (multi-root, single folder or empty)
      * has a unique identifier. It is not possible to open
@@ -66,7 +75,7 @@ export interface IBaseWorkspaceIdentifier {
 /**
  * A multi-root workspace identifier is a path to a workspace file + id.
  */
-export interface IWorkspaceIdentifier extends IBaseWorkspaceIdentifier {
+interface IWorkspaceIdentifier extends IBaseWorkspaceIdentifier {
     /**
      * Workspace config file path as `URI`.
      */
@@ -91,8 +100,6 @@ export interface IRecentItemCache {
     list: IRecentItem[];
 }
 
-export type IFavoriteCache = IRecentItem[];
-
 export interface IRecentlyOpened {
     workspaces: Array<IRecentFolder | IRecentWorkspace>;
 }
@@ -108,10 +115,6 @@ export interface IFolderItemConfig {
     defaultOpen?: boolean;
     // TODO 添加标签
     tags?: [];
-}
-
-export interface IRecentFolderConfig extends Pick<IFolderItemConfig, 'name' | 'path'> {
-    uri: URI;
 }
 
 export type RefItem = Record<(typeof refArgList)[number], string>;
@@ -170,10 +173,16 @@ export type FetchArgs = {
     remoteRef: string;
     cwd: string;
 };
-export type IBranchForWorktree = { branch?: string; hash?: string; mainFolder?: string };
+export type IBranchForWorktree = {
+    branch?: string;
+    hash?: string;
+    mainFolder?: string;
+    remote?: boolean;
+    startPoint?: string;
+};
 export type BranchForWorktree = vscode.QuickPickItem & IBranchForWorktree;
 export type IPickBranchResolveValue = IBranchForWorktree | void | false;
-export type IPickBranchParams = {
+type IPickBranchParams = {
     title: string;
     placeholder: string;
     mainFolder: string;
@@ -181,6 +190,9 @@ export type IPickBranchParams = {
     step?: number;
     totalSteps?: number;
     showCreate: boolean;
+    createBranchOnPick?: boolean;
+    allowCreateFrom?: boolean;
+    branchNames?: string[];
 };
 export type IPickBranch = (params: IPickBranchParams) => Promise<IPickBranchResolveValue>;
 
@@ -190,4 +202,22 @@ export interface ICreateWorktreeInfo {
     label: string;
     isBranch: boolean;
     cwd: string;
+}
+
+interface WorkspaceRepo {
+    name: string;
+    remote?: string;
+}
+
+export interface WorkspaceConfig {
+    version: 1;
+    parent?: string;
+    repo: Record<string, WorkspaceRepo>;
+}
+
+export interface RepoEntry {
+    relativePath: string;
+    name: string;
+    remote?: string;
+    sourcePath: string;
 }

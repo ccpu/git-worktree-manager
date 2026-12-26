@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/naming-convention -- VS Code manifest keys use fixed names. */
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from '@rstest/core';
 
@@ -45,5 +45,13 @@ describe('fork extension contributions', () => {
 
         expect(manifest.scripts['install:local']).toBe('node ./scripts/install-local.js');
         expect(ignored).toContain('scripts/**');
+    });
+
+    // This fork never releases from GitHub; fail if an upstream merge re-enables the workflow.
+    it('keeps the GitHub release workflow disabled', () => {
+        const workflow = readFileSync(join(root, '.github/workflows/release.yml'), 'utf8').replace(/\r\n/g, '\n');
+
+        expect(workflow).toMatch(/^on:\n  workflow_dispatch:\n\njobs:\n  release:\n    if: false\b/m);
+        expect(readdirSync(join(root, '.github/workflows'))).toEqual(['release.yml']);
     });
 });

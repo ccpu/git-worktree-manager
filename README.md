@@ -57,6 +57,9 @@ helping you create, switch, and clean up worktrees safely while keeping your rep
 - **Favorites Management**: Save frequently used worktrees for quick access. 
   <video src="./images/drop-to-favorites.mp4" controls="controls" width="800" height="450"></video> 
   > [Drop worktrees to favorites for instant access.](https://cdn.jsdelivr.net/gh/jackiotyu/git-worktree-manager@0.4.6/images/drop-to-favorites.mp4) 
+- **Nested Git Repositories**: Run **Select Nested Git Repositories** to scan your workspace folders for nested Git repositories, then multi-select which to show. Remove repositories you no longer need.
+- **Worktree Groups**: Organize worktrees into local, collapsible groups without changing Git metadata or repository files.
+- **Worktree Sorting**: Use the **Sort Worktrees** dropdown beside the search icon in the Worktree List header to keep Git's default order (the main worktree stays first among ungrouped worktrees) or opt in to sorting by name (A to Z / Z to A) or creation time (newest / oldest first). The current order is greyed out in the menu. Your choice is remembered across sessions and also applies within groups.
 - **Copy Untracked Files**: Automatically include untracked files when creating a new worktree.
 - **Multi-Language Support**: Available in English, Simplified Chinese, Traditional Chinese and Japanese.
 - **Customizable Terminal**: Use your preferred terminal (e.g., iTerm on macOS, Git Bash on Windows).
@@ -81,6 +84,28 @@ helping you create, switch, and clean up worktrees safely while keeping your rep
    - Add it to your VSCode workspace to work on multiple branches side by side.
    - Save it to favorites for quick access in the future.
 
+## Multi-Repository Worktrees
+
+Create `gwm.json` in the main repository root or `.vscode/gwm.json` for project-level configuration. If both exist, `.vscode/gwm.json` takes precedence:
+
+```json
+{
+  "version": 1,
+  "repo": {
+    "packages/api": {
+      "name": "api",
+      "remote": "https://github.com/your-org/api.git"
+    }
+  }
+}
+```
+
+Each `repo` key is a safe relative path for a child repository inside the multi-repository worktree. The `name` is shown in the picker. The optional `remote` is used to clone the child source repository when it is missing and to validate its configured remote when present.
+
+The optional `parent` property sets the base repository root used to locate child repository source folders. It accepts an absolute path or a path relative to the directory containing the selected `gwm.json` file. When omitted, the extension uses the main worktree root inferred from Git metadata, or the current worktree in a bare-repository layout. `parent` does not change which Git repository owns the multi-repository worktrees.
+
+To open the manager, open the Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`) and run **Worktree: Manage Multi-Repository Worktrees**.
+
 ## Configuration ⚙️
 
 Customize Git Worktree Manager to fit your workflow:
@@ -90,18 +115,33 @@ Customize Git Worktree Manager to fit your workflow:
 
 - **`git-worktree-manager.treeView.worktreeDescriptionTemplate`**  
   Customize the description next to each worktree in the tree view. Handy for spotting stale worktrees at a glance.  
-  Available variables: `$FULL_PATH`, `$BASE_NAME`, `$RELATIVE_PATH`, `$LAST_COMMIT` (relative time of the last commit, e.g. "3 weeks ago"). Hover a worktree to see the absolute timestamp.  
+  Available variables:
+  - `$REF_NAME`: The ref name displayed for this worktree: branch or tag name, or abbreviated commit hash for a detached HEAD.
+  - `$BASE_NAME`: The folder name of the current worktree.
+  - `$BASE_ROOT`: The full path of the parent directory of the main repository root.
+  - `$BASE_ROOT_NAME`: The name of that parent directory.
+  - `$FULL_PATH`: The full path of the current worktree.
+  - `$RELATIVE_PATH`: The path relative to the main repository root; for the main worktree, this is its folder name.
+  - `$LAST_COMMIT`: The relative time since the last commit (e.g. "3 weeks ago"); empty if unavailable. Hover a worktree to see the absolute timestamp.  
   **Example:** `"$RELATIVE_PATH · $LAST_COMMIT"`
 
 - **`git-worktree-manager.treeView.worktreeLabelTemplate`**  
   Customize the label (the bold text) of each worktree in the tree view. Leave empty to keep the default label (the branch or tag name).  
-  Available variables: `$REF_NAME` (branch or tag name), `$BASE_NAME`, `$FULL_PATH`, `$RELATIVE_PATH`, `$LAST_COMMIT`.  
+  It supports the same variables as `git-worktree-manager.treeView.worktreeDescriptionTemplate`.  
   **Example:** `"$BASE_NAME ⇄ $REF_NAME"` shows the worktree folder name first, then the branch.
+
+- **`git-worktree-manager.treeView.worktreeSortOrder`**
+
+  Sort the Worktree List: `default`, `nameAsc`, `nameDesc`, `createdDesc`, or `createdAsc`. Applies to the sidebar and Source Control view; groups keep their own order.
 
 - **`git-worktree-manager.worktreeCopyPatterns`**  
   Specify files or directories to be copied into a newly created worktree  
   (for example, local config files or environment-specific assets).  
   **Example:** `[".env.local", "config/*.json"]`
+
+- **`git-worktree-manager.nestedRepoScanIgnores`**  
+  Glob patterns for directories and files to skip when scanning workspace folders for nested Git repositories. Built-in exclusions for `node_modules` and `.git` metadata always apply.  
+  **Example:** `["**/vendor/**", "**/generated/**"]`
 
 - **`git-worktree-manager.worktreeCopyIgnores`**  
   Exclude specific files or paths from being copied when creating a worktree,  

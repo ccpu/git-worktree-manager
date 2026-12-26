@@ -25,6 +25,9 @@ import { addToWorkspaceCmd } from '@/core/command/addToWorkspaceCmd';
 import { removeFromWorkspaceCmd } from '@/core/command/removeFromWorkspaceCmd';
 import { refreshRecentFolderCmd } from '@/core/command/refreshRecentFolderCmd';
 import { addToGitFolderCmd } from '@/core/command/addToGitFolderCmd';
+import { selectNestedReposCmd } from '@/core/command/selectNestedReposCmd';
+import { removeNestedRepoCmd } from '@/core/command/removeNestedRepoCmd';
+import { removeMultiNestedReposCmd } from '@/core/command/removeMultiNestedReposCmd';
 import { copyFilePathCmd } from '@/core/command/copyFilePathCmd';
 import { checkoutBranchCmd } from '@/core/command/checkoutBranchCmd';
 import { toggleGitFolderOpenCmd } from '@/core/command/toggleGitFolderOpenCmd';
@@ -54,12 +57,25 @@ import { removeFavoriteCmd } from '@/core/command/removeFavoriteCmd';
 import { removeMultiFavoriteCmd } from '@/core/command/removeMultiFavoriteCmd';
 import { addToFavoriteCmd } from '@/core/command/addToFavoriteCmd';
 import { Commands } from '@/constants';
+import {
+    createMultiRepositoryWorktreeCmd,
+    multiRepositoryWorktreesCmd,
+} from '@/core/command/multiRepositoryWorktreesCmd';
 import { AllViewItem } from '@/core/treeView/items';
+import { sortWorktreesCmd } from '@/core/command/sortWorktreesCmd';
+import {
+    assignWorktreeGroupCmd,
+    createWorktreeGroupCmd,
+    deleteWorktreeGroupCmd,
+    renameWorktreeGroupCmd,
+} from '@/core/command/worktreeGroupCmd';
 
 export function registerCommands(context: vscode.ExtensionContext) {
     const registerCommand = vscode.commands.registerCommand.bind(vscode.commands);
     context.subscriptions.push(
         registerCommand(Commands.refreshWorktree, refreshWorktreeCmd),
+        registerCommand(Commands.multiRepositoryWorktrees, multiRepositoryWorktreesCmd),
+        registerCommand(Commands.createMultiRepositoryWorktree, createMultiRepositoryWorktreeCmd),
         registerCommand(Commands.switchWorktree, switchWorktreeCmd),
         registerCommand(Commands.addWorktree, addWorktreeCmd),
         registerCommand(Commands.repairWorktree, repairWorktreeCmd),
@@ -93,6 +109,9 @@ export function registerCommands(context: vscode.ExtensionContext) {
         registerCommand(Commands.copyFilePath, copyFilePathCmd),
         registerCommand(Commands.refreshRecentFolder, refreshRecentFolderCmd),
         registerCommand(Commands.addToGitFolder, addToGitFolderCmd),
+        registerCommand(Commands.selectNestedRepos, selectNestedReposCmd),
+        registerCommand(Commands.removeNestedRepo, removeNestedRepoCmd),
+        registerCommand(Commands.removeMultiNestedRepos, removeMultiNestedReposCmd),
         registerCommand(Commands.checkoutBranch, checkoutBranchCmd),
         registerCommand(Commands.gitFolderSetOpen, toggleGitFolderOpenCmd),
         registerCommand(Commands.gitFolderSetClose, toggleGitFolderOpenCmd),
@@ -127,5 +146,14 @@ export function registerCommands(context: vscode.ExtensionContext) {
         registerCommand(Commands.removeFavorite, removeFavoriteCmd),
         registerCommand(Commands.removeMultiFavorite, removeMultiFavoriteCmd),
         registerCommand(Commands.addToFavorite, addToFavoriteCmd),
+        registerCommand(Commands.createWorktreeGroup, createWorktreeGroupCmd),
+        registerCommand(Commands.assignWorktreeGroup, assignWorktreeGroupCmd),
+        registerCommand(Commands.renameWorktreeGroup, renameWorktreeGroupCmd),
+        registerCommand(Commands.deleteWorktreeGroup, deleteWorktreeGroupCmd),
+        registerCommand(Commands.sortWorktreesByDefault, () => sortWorktreesCmd('default')),
+        registerCommand(Commands.sortWorktreesByNameAsc, () => sortWorktreesCmd('nameAsc')),
+        registerCommand(Commands.sortWorktreesByNameDesc, () => sortWorktreesCmd('nameDesc')),
+        registerCommand(Commands.sortWorktreesByCreatedDesc, () => sortWorktreesCmd('createdDesc')),
+        registerCommand(Commands.sortWorktreesByCreatedAsc, () => sortWorktreesCmd('createdAsc')),
     );
 }

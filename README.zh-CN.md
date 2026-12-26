@@ -57,6 +57,9 @@ Git Worktree Manager 将 worktree 管理能力直接集成到 VS Code 中，
 - **收藏夹管理**：保存常用 Worktree，方便快速访问。 
   <video src="https://cdn.jsdelivr.net/gh/jackiotyu/git-worktree-manager@0.4.6/images/drop-to-favorites.mp4" controls="controls" width="800" height="450"></video> 
   > [将 Worktree 拖入收藏夹，随时访问。](https://cdn.jsdelivr.net/gh/jackiotyu/git-worktree-manager@0.4.6/images/drop-to-favorites.mp4) 
+- **嵌套 Git 仓库**：执行 **选择嵌套的 Git 仓库** 扫描工作区内嵌套的 Git 仓库，多选要展示的仓库。可移除不再需要的仓库。
+- **Worktree 分组**：将 Worktree 整理到本地可折叠分组中，不会修改 Git 元数据或仓库文件。
+- **Worktree 排序**：使用 Worktree 列表标题栏中搜索图标旁的 **排序 Worktree** 下拉菜单，保持 Git 默认顺序（未分组的 Worktree 中主工作树排在最前），或选择按名称（A 到 Z / Z 到 A）或创建时间（最新 / 最早优先）排序。当前排序方式在菜单中显示为灰色且不可点击。选择会在重启后保留，并同样应用于组内的 Worktree。
 - **复制未跟踪文件**：创建 Worktree 时自动复制主仓库的未跟踪文件。
 - **多语言支持**：支持英语、简体中文、繁体中文和日语。
 - **自定义终端**：支持 macOS 的 iTerm 或 Windows 的 Git Bash 等终端。
@@ -81,6 +84,28 @@ Git Worktree Manager 将 worktree 管理能力直接集成到 VS Code 中，
    - 将 Worktree 添加到 VSCode 工作区，同时处理多个分支。
    - 保存到收藏夹以便日后快速访问。
 
+## 多仓库 Worktree
+
+在主仓库根目录创建 `gwm.json`，或在 `.vscode/gwm.json` 中配置需要一起管理的子仓库。如果两个文件都存在，优先使用 `.vscode/gwm.json`：
+
+```json
+{
+  "version": 1,
+  "repo": {
+    "packages/api": {
+      "name": "api",
+      "remote": "https://github.com/your-org/api.git"
+    }
+  }
+}
+```
+
+`repo` 的键是子仓库在多仓库 Worktree 中使用的安全相对路径。`name` 用于在选择器中显示。可选的 `remote` 用于在子仓库源目录不存在时执行 clone，并在配置后校验现有仓库的远端。
+
+可选的 `parent` 用于指定查找子仓库源目录的基准仓库根路径，支持绝对路径或相对于实际使用的 `gwm.json` 所在目录的路径。省略时，扩展会根据 Git 元数据推导主工作树根目录；使用 bare 仓库布局时则采用当前工作树。此属性不会改变负责管理多仓库 Worktree 的 Git 仓库。
+
+需要打开多仓库 Worktree 管理器时，打开命令面板（`Ctrl+Shift+P` / `Cmd+Shift+P`），搜索并执行 **Worktree: 管理多仓库 Worktree**。
+
 ## 配置 ⚙️
 
 根据你的工作流程自定义 Git Worktree Manager：
@@ -90,18 +115,33 @@ Git Worktree Manager 将 worktree 管理能力直接集成到 VS Code 中，
 
 - **`git-worktree-manager.treeView.worktreeDescriptionTemplate`**  
   自定义 worktree 在树视图中显示的描述文本，便于快速识别陈旧的 worktree。  
-  可用变量：`$FULL_PATH`、`$BASE_NAME`、`$RELATIVE_PATH`、`$LAST_COMMIT`（最后一次提交的相对时间，例如 “3 周前”）。鼠标悬停可查看绝对时间戳。  
+  可用变量：
+  - `$REF_NAME`：当前 worktree 显示的引用名称，可以是分支名、标签名；detached HEAD 时为缩写的提交哈希。
+  - `$BASE_NAME`：当前 worktree 的文件夹名称。
+  - `$BASE_ROOT`：主仓库根目录的父目录完整路径。
+  - `$BASE_ROOT_NAME`：主仓库根目录的父目录名称。
+  - `$FULL_PATH`：当前 worktree 的完整路径。
+  - `$RELATIVE_PATH`：相对于主仓库根目录的路径；主仓库本身显示为其文件夹名称。
+  - `$LAST_COMMIT`：最后一次提交距今的相对时间（例如“3 周前”）；无法获取时为空。鼠标悬停可查看绝对时间戳。  
   **示例:** `"$RELATIVE_PATH · $LAST_COMMIT"`
 
 - **`git-worktree-manager.treeView.worktreeLabelTemplate`**  
   自定义 worktree 在树视图中显示的标签（加粗文本）。留空则使用默认标签（分支名或标签名）。  
-  可用变量：`$REF_NAME`（分支名或标签名）、`$BASE_NAME`、`$FULL_PATH`、`$RELATIVE_PATH`、`$LAST_COMMIT`。  
+  可用变量与 `git-worktree-manager.treeView.worktreeDescriptionTemplate` 相同。  
   **示例:** `"$BASE_NAME ⇄ $REF_NAME"` 先显示文件夹名称，再显示分支名。
+
+- **`git-worktree-manager.treeView.worktreeSortOrder`**
+
+  设置 Worktree 列表的排序方式：`default`、`nameAsc`、`nameDesc`、`createdDesc` 或 `createdAsc`。适用于扩展侧边栏和源码管理视图，组内顺序不变。
 
 - **`git-worktree-manager.worktreeCopyPatterns`**  
   指定在创建新 worktree 时需要复制的文件或目录  
   （例如本地配置文件或环境相关资源）。  
   **示例:** `[".env.local", "config/*.json"]`
+
+- **`git-worktree-manager.nestedRepoScanIgnores`**  
+  扫描工作区中的嵌套 Git 仓库时要跳过的目录和文件 glob 模式。内置的 `node_modules` 和 `.git` 元数据排除规则始终生效。  
+  **示例:** `["**/vendor/**", "**/generated/**"]`
 
 - **`git-worktree-manager.worktreeCopyIgnores`**  
   在创建 worktree 时排除某些文件或路径，即使它们匹配 `worktreeCopyPatterns`。  
