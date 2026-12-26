@@ -32,3 +32,7 @@ Recent history uses Conventional Commit-style prefixes such as `feat:`, `test:`,
 ## Configuration & Localization
 
 Keep extension metadata and command contributions in `package.json` consistent with implementation. User-facing strings should follow the existing localization files, including the English and Chinese resources; avoid embedding translated UI text directly in TypeScript.
+
+## Fork Changes
+
+This is a fork. Before merging upstream, read `FORK.md`: it lists every change this fork makes and must keep. Update it when a fork change is added or removed.

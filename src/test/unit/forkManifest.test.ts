@@ -13,6 +13,7 @@ interface ExtensionManifest {
     contributes: {
         commands: { command: string }[];
         menus: { 'view/item/context': MenuEntry[] };
+        configuration: { properties: Record<string, { scope?: string }> }[];
     };
     scripts: { 'install:local'?: string };
 }
@@ -45,6 +46,14 @@ describe('fork extension contributions', () => {
 
         expect(manifest.scripts['install:local']).toBe('node ./scripts/install-local.js');
         expect(ignored).toContain('scripts/**');
+    });
+
+    // These settings run shell commands, so an opened repository must not be able to set them.
+    it.each(['postCreateCmd', 'preRemoveCmd', 'terminalCmdList'])('only reads %s from user settings', (key) => {
+        const properties = manifest.contributes.configuration.map((section) => section.properties);
+        const setting = Object.assign({}, ...properties)[`git-worktree-manager.${key}`];
+
+        expect(setting?.scope).toBe('application');
     });
 
     // This fork never releases from GitHub; fail if an upstream merge re-enables the workflow.

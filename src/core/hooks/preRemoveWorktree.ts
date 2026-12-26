@@ -14,6 +14,8 @@ interface IPreRemoveWorktreeInfo {
  */
 export async function preRemoveWorktree(info: IPreRemoveWorktreeInfo): Promise<void> {
     const { worktreePath, basePath } = info;
+    // This fork gives `preRemoveCmd` "application" scope in package.json, so an opened repository's
+    // settings cannot run commands on this machine; only the user's own settings count. See FORK.md.
     const preRemoveCmd = Config.get('preRemoveCmd', '');
 
     if (!preRemoveCmd) {

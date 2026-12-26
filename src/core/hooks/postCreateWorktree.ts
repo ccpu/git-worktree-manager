@@ -10,6 +10,8 @@ interface IPostCreateWorktreeInfo {
 
 export async function postCreateWorktree(info: IPostCreateWorktreeInfo): Promise<void> {
     const { worktreePath, basePath } = info;
+    // This fork gives `postCreateCmd` "application" scope in package.json, so an opened repository's
+    // settings cannot run commands on this machine; only the user's own settings count. See FORK.md.
     const postCreateCmd = Config.get('postCreateCmd', '');
 
     if (!postCreateCmd) {

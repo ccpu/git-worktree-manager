@@ -1196,12 +1196,14 @@
           },
           "git-worktree-manager.postCreateCmd": {
             "order": 13,
+            "scope": "application",
             "type": "string",
             "default": "",
             "markdownDescription": "%config.postCreateCmd.description%"
           },
           "git-worktree-manager.preRemoveCmd": {
             "order": 14,
+            "scope": "application",
             "type": "string",
             "default": "",
             "markdownDescription": "%config.preRemoveCmd.description%"
